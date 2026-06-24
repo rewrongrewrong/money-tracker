@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Money Tracker - บันทึกรายรับรายจ่าย</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Material Symbols -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0" />
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* CSS Variables & Theme */
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --success: #10B981;
+            --danger: #EF4444;
+            --danger-hover: #DC2626;
+            --background: #F3F4F6;
+            --surface: #FFFFFF;
+            --text-main: #1F2937;
+            --text-muted: #6B7280;
+            --border: #E5E7EB;
+            --radius: 12px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --transition: all 0.2s ease-in-out;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Prompt', sans-serif;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+
+        /* Utility Classes */
+        .flex { display: flex; }
+        .flex-col { display: flex; flex-direction: column; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .justify-center { justify-content: center; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-4 { gap: 1rem; }
+        .w-full { width: 100%; }
+        .text-success { color: var(--success); }
+        .text-danger { color: var(--danger); }
+        .text-primary { color: var(--primary); }
+        .hidden { display: none !important; }
+
+        /* Typography */
+        h1, h2, h3 { font-weight: 600; }
+        h1 { font-size: 1.5rem; }
+        h2 { font-size: 1.25rem; margin-bottom: 1rem; }
+        .text-sm { font-size: 0.875rem; }
+        .text-xl { font-size: 1.25rem; }
+        .text-2xl { font-size: 1.5rem; }
+
+        /* Components */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 1rem;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-primary:hover { background-color: var(--primary-hover); }
+        .btn-outline { background-color: transparent; border: 1px solid var(--border); color: var(--text-main); }
+        .btn-outline:hover { background-color: var(--background); }
+        .btn-danger { background-color: var(--danger); color: white; }
+        .btn-danger:hover { background-color: var(--danger-hover); }
+        .btn-icon { padding: 0.5rem; border-radius: 50%; background: none; border: none; color: var(--text-muted); cursor: pointer; transition: var(--transition); }
+        .btn-icon:hover { background-color: var(--background); color: var(--danger); }
+
+        .card {
+            background-color: var(--surface);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .input-group { margin-bottom: 1rem; }
+        .input-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; font-size: 0.875rem; }
+        .input-control {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+        .input-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+
+        /* Type Toggle (Income/Expense) */
+        .type-toggle {
+            display: flex;
+            background-color: var(--background);
+            border-radius: 8px;
+            padding: 0.25rem;
+            margin-bottom: 1.5rem;
+        }
+        .type-toggle button {
+            flex: 1;
+            padding: 0.5rem;
+            border: none;
+            background: transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            color: var(--text-muted);
+            transition: var(--transition);
+        }
+        .type-toggle button.active-expense { background-color: var(--danger); color: white; box-shadow: var(--shadow); }
+        .type-toggle button.active-income { background-color: var(--success); color: white; box-shadow: var(--shadow); }
+
+        /* Layout */
+        .app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .user-profile img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        /* Dashboard Specifics */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .summary-card { padding: 1.25rem; text-align: center; }
+        .summary-card p { font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+        .summary-card h3 { font-size: 1.5rem; margin: 0; }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .chart-container { position: relative; height: 300px; width: 100%; }
+
+        .filters {
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .filter-btn {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            background-color: var(--background);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            white-space: nowrap;
+            font-size: 0.875rem;
+        }
+        .filter-btn.active { background-color: var(--primary); color: white; border-color: var(--primary); }
+
+        /* Table */
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border); }
+        th { color: var(--text-muted); font-weight: 500; font-size: 0.875rem; }
+        .type-badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .bg-success-light { background-color: rgba(16, 185, 129, 0.1); color: var(--success); }
+        .bg-danger-light { background-color: rgba(239, 68, 68, 0.1); color: var(--danger); }
+
+        /* Login View */
+        .login-view {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            text-align: center;
+        }
+        .login-card {
+            max-width: 400px;
+            width: 100%;
+        }
+
+        /* Overlay & Toast */
+        #loader-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255, 255, 255, 0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            backdrop-filter: blur(4px);
+        }
+        .spinner {
+            border: 4px solid var(--border);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        #toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            color: white;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            animation: slideIn 0.3s ease-out forwards;
+            opacity: 0;
+            transform: translateX(100%);
+        }
+        .toast.success { background-color: var(--success); }
+        .toast.error { background-color: var(--danger); }
+        @keyframes slideIn { to { transform: translateX(0); opacity: 1; } }
+
+        /* Desktop Adjustments */
+        @media (min-width: 1024px) {
+            .main-grid { grid-template-columns: 350px 1fr; }
+            .charts-grid { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 640px) {
+            .summary-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Loading Overlay -->
+    <div id="loader-overlay" class="hidden">
+        <div class="spinner"></div>
+        <p id="loader-text" class="text-primary font-medium">กำลังโหลดข้อมูล...</p>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <!-- Login View -->
+    <div id="login-view" class="login-view app-container">
+        <div class="card login-card">
+            <div style="font-size: 3rem; color: var(--primary); margin-bottom: 1rem;">
+                <span class="material-symbols-rounded" style="font-size: 48px;">account_balance_wallet</span>
+            </div>
+            <h1 id="login-title" style="margin-bottom: 0.5rem;">Money Tracker</h1>
+            <p id="login-subtitle" class="text-muted" style="margin-bottom: 1.5rem;">เข้าสู่ระบบเพื่อจัดการบัญชีของคุณ</p>
+            
+            <form id="auth-form" style="text-align: left;">
+                <div class="input-group" id="name-group" style="display: none;">
+                    <label for="displayName">ชื่อแสดงผล (Display Name)</label>
+                    <input type="text" id="displayName" class="input-control" placeholder="ชื่อของคุณ">
+                </div>
+                <div class="input-group">
+                    <label for="username">ชื่อผู้ใช้งาน (Username)</label>
+                    <input type="text" id="username" class="input-control" placeholder="admin" required>
+                </div>
+                <div class="input-group" style="margin-bottom: 1rem;">
+                    <label for="password">รหัสผ่าน (Password)</label>
+                    <input type="password" id="password" class="input-control" placeholder="••••" required>
+                </div>
+                <div class="flex items-center gap-2" style="margin-bottom: 1.5rem; font-size: 0.875rem;">
+                    <input type="checkbox" id="remember-me">
+                    <label for="remember-me" style="margin-bottom: 0; cursor: pointer;">จดจำรหัสผ่าน</label>
+                </div>
+                <button type="submit" id="btn-auth" class="btn btn-primary w-full justify-center">
+                    <span class="material-symbols-rounded">login</span>
+                    <span id="auth-btn-text">เข้าสู่ระบบ</span>
+                </button>
+                <p style="text-align: center; margin-top: 1.5rem; font-size: 0.875rem;">
+                    <a href="#" id="toggle-auth-mode" style="color: var(--primary); text-decoration: none; font-weight: 500;">ยังไม่มีบัญชี? สมัครสมาชิก</a>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App View -->
+    <div id="app-view" class="app-container hidden">
+        <header>
+            <div class="flex items-center gap-2 text-primary">
+                <span class="material-symbols-rounded" style="font-size: 32px;">account_balance_wallet</span>
+                <h1>Money Tracker</h1>
+            </div>
+            <div class="user-profile">
+                <div class="flex-col" style="text-align: right; display: none;" id="user-info-text">
+                    <span id="user-name" style="font-weight: 500; font-size: 0.875rem;">User Name</span>
+                    <span id="user-email" class="text-muted" style="font-size: 0.75rem;">user@email.com</span>
+                </div>
+                <img id="user-avatar" src="https://via.placeholder.com/40" alt="Profile">
+                <button id="btn-logout" class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                    <span class="material-symbols-rounded" style="font-size: 18px;">logout</span>
+                    ออกระบบ
+                </button>
+            </div>
+        </header>
+
+        <div class="main-grid">
+            <!-- Left/Top: Form -->
+            <section>
+                <div class="card">
+                    <h2>บันทึกรายการใหม่</h2>
+                    <form id="transaction-form">
+                        <div class="type-toggle">
+                            <button type="button" id="btn-type-expense" class="active-expense" onclick="setType('expense')">รายจ่าย</button>
+                            <button type="button" id="btn-type-income" onclick="setType('income')">รายรับ</button>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="date">วันที่</label>
+                            <input type="date" id="date" class="input-control" required>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="category">หมวดหมู่</label>
+                            <select id="category" class="input-control" required>
+                                <!-- Options populated by JS -->
+                            </select>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="amount">จำนวนเงิน (฿)</label>
+                            <input type="number" id="amount" class="input-control" step="0.01" min="0.01" placeholder="0.00" required>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="note">หมายเหตุ (ไม่บังคับ)</label>
+                            <input type="text" id="note" class="input-control" placeholder="รายละเอียดเพิ่มเติม...">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-full justify-center">
+                            <span class="material-symbols-rounded">save</span>
+                            บันทึกข้อมูล
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Right/Bottom: Dashboard -->
+            <section>
+                <!-- Filters -->
+                <div class="filters" id="date-filters">
+                    <button class="filter-btn active" data-filter="month">เดือนนี้</button>
+                    <button class="filter-btn" data-filter="today">วันนี้</button>
+                    <button class="filter-btn" data-filter="week">สัปดาห์นี้</button>
+                    <button class="filter-btn" data-filter="year">ปีนี้</button>
+                    <button class="filter-btn" data-filter="all">ทั้งหมด</button>
+                </div>
+
+                <!-- Summary Cards -->
+                <div class="summary-grid">
+                    <div class="card summary-card">
+                        <p>รายรับ</p>
+                        <h3 class="text-success" id="sum-income">฿0.00</h3>
+                    </div>
+                    <div class="card summary-card">
+                        <p>รายจ่าย</p>
+                        <h3 class="text-danger" id="sum-expense">฿0.00</h3>
+                    </div>
+                    <div class="card summary-card">
+                        <p>ยอดคงเหลือ</p>
+                        <h3 id="sum-balance" class="text-primary">฿0.00</h3>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="charts-grid">
+                    <div class="card">
+                        <h3 style="font-size: 1rem; margin-bottom: 1rem;">รายรับ vs รายจ่าย</h3>
+                        <div class="chart-container">
+                            <canvas id="barChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3 style="font-size: 1rem; margin-bottom: 1rem;">สัดส่วนรายจ่าย</h3>
+                        <div class="chart-container">
+                            <canvas id="pieChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Table -->
+                <div class="card">
+                    <div class="flex justify-between items-center" style="margin-bottom: 1rem;">
+                        <h2 style="margin: 0;">รายการล่าสุด</h2>
+                        <span class="text-sm text-muted" id="table-count">พบ 0 รายการ</span>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>วันที่</th>
+                                    <th>ประเภท</th>
+                                    <th>หมวดหมู่</th>
+                                    <th>หมายเหตุ</th>
+                                    <th style="text-align: right;">จำนวนเงิน</th>
+                                    <th style="text-align: center;">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-body">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 🛠 CONFIGURATION
+        // ==========================================
+        const APP_NAME = 'Money Tracker';
+        const CURRENCY = '฿';
+
+        // ==========================================
+        // 📦 STATE MANAGEMENT
+        // ==========================================
+        let currentUser = null;
+        let currentType = 'expense';
+        let transactions = [];
+        let currentFilter = 'month';
+        let charts = { bar: null, pie: null };
+
+        // หมวดหมู่ Default
+        const defaultCategories = {
+            income: ['เงินเดือน', 'ธุรกิจ', 'ลงทุน', 'โบนัส', 'อื่นๆ'],
+            expense: ['อาหาร', 'เดินทาง', 'ที่พัก', 'สุขภาพ', 'บันเทิง', 'ช้อปปิ้ง', 'อื่นๆ']
+        };
+
+        // ==========================================
+        // 🔐 AUTHENTICATION & USER (Local Storage)
+        // ==========================================
+        let isLoginMode = true;
+
+        // เช็คว่ามี session ค้างไว้ไหม
+        window.onload = function() {
+            const savedUser = localStorage.getItem('currentUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                handleLoginSuccess();
+            } else {
+                // โหลดรหัสผ่านที่จดจำไว้ (ถ้ามี)
+                const savedCreds = localStorage.getItem('rememberedCreds');
+                if (savedCreds) {
+                    const creds = JSON.parse(savedCreds);
+                    document.getElementById('username').value = creds.username;
+                    document.getElementById('password').value = creds.password;
+                    document.getElementById('remember-me').checked = true;
+                }
+            }
+        };
+
+        // สลับโหมด เข้าสู่ระบบ / สมัครสมาชิก
+        document.getElementById('toggle-auth-mode').addEventListener('click', (e) => {
+            e.preventDefault();
+            isLoginMode = !isLoginMode;
+            
+            document.getElementById('name-group').style.display = isLoginMode ? 'none' : 'block';
+            document.getElementById('displayName').required = !isLoginMode;
+            document.getElementById('auth-btn-text').textContent = isLoginMode ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก';
+            document.querySelector('#btn-auth .material-symbols-rounded').textContent = isLoginMode ? 'login' : 'person_add';
+            e.target.textContent = isLoginMode ? 'ยังไม่มีบัญชี? สมัครสมาชิก' : 'มีบัญชีอยู่แล้ว? เข้าสู่ระบบ';
+            document.getElementById('login-title').textContent = isLoginMode ? 'Money Tracker' : 'สร้างบัญชีใหม่';
+            document.getElementById('login-subtitle').textContent = isLoginMode ? 'เข้าสู่ระบบเพื่อจัดการบัญชีของคุณ' : 'กรอกข้อมูลเพื่อเริ่มต้นใช้งาน';
+        });
+
+        document.getElementById('auth-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const userVal = document.getElementById('username').value.trim();
+            const passVal = document.getElementById('password').value.trim();
+            const nameVal = document.getElementById('displayName').value.trim();
+            const rememberMe = document.getElementById('remember-me').checked;
+
+            if (!userVal || !passVal) return;
+
+            // โหลดฐานข้อมูล User ทั้งหมดจาก LocalStorage
+            let usersDB = JSON.parse(localStorage.getItem('usersDB') || '{}');
+
+            if (isLoginMode) {
+                // ตรวจสอบการเข้าสู่ระบบ
+                if (usersDB[userVal] && usersDB[userVal].password === passVal) {
+                    loginUser(usersDB[userVal], rememberMe, userVal, passVal);
+                } else {
+                    showToast("ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง", "error");
+                }
+            } else {
+                // สมัครสมาชิกใหม่
+                if (usersDB[userVal]) {
+                    showToast("ชื่อผู้ใช้งานนี้มีในระบบแล้ว กรุณาใช้ชื่ออื่น", "error");
+                } else {
+                    const newUser = {
+                        name: nameVal || userVal,
+                        username: userVal,
+                        password: passVal,
+                        id: 'user_' + userVal.toLowerCase().replace(/[^a-z0-9]/g, '')
+                    };
+                    usersDB[userVal] = newUser;
+                    localStorage.setItem('usersDB', JSON.stringify(usersDB));
+                    showToast("สมัครสมาชิกสำเร็จ!", "success");
+                    loginUser(newUser, rememberMe, userVal, passVal);
+                }
+            }
+        });
+
+        function loginUser(userObj, rememberMe, username, password) {
+            currentUser = userObj;
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+
+            // จัดการการจดจำรหัสผ่าน
+            if (rememberMe) {
+                localStorage.setItem('rememberedCreds', JSON.stringify({ username, password }));
+            } else {
+                localStorage.removeItem('rememberedCreds');
+            }
+
+            handleLoginSuccess();
+        }
+
+        async function handleLoginSuccess() {
+            showLoading("กำลังเตรียมข้อมูล...");
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('app-view').classList.remove('hidden');
+            
+            try {
+                // Set User UI
+                document.getElementById('user-name').textContent = currentUser.name;
+                document.getElementById('user-email').textContent = `@${currentUser.username}`;
+                document.getElementById('user-avatar').src = `https://ui-avatars.com/api/?name=${currentUser.name}&background=4F46E5&color=fff`;
+                
+                if(window.innerWidth > 640) document.getElementById('user-info-text').style.display = 'flex';
+
+                // โหลดข้อมูลจาก LocalStorage แทน Sheet
+                await fetchTransactions();
+                initAppUI();
+                hideLoading();
+                showToast(`ยินดีต้อนรับคุณ ${currentUser.name}!`, "success");
+
+            } catch (err) {
+                console.error(err);
+                hideLoading();
+                showToast("เกิดข้อผิดพลาด", "error");
+            }
+        }
+
+        document.getElementById('btn-logout').addEventListener('click', () => {
+            localStorage.removeItem('currentUser');
+            currentUser = null;
+            transactions = [];
+            
+            // รีเซ็ตฟอร์มล็อกอิน (ยกเว้นถ้าระบุให้จดจำรหัสไว้)
+            const savedCreds = localStorage.getItem('rememberedCreds');
+            if (!savedCreds) {
+                document.getElementById('auth-form').reset();
+            }
+            
+            document.getElementById('login-view').classList.remove('hidden');
+            document.getElementById('app-view').classList.add('hidden');
+            showToast("ออกจากระบบแล้ว", "success");
+        });
+
+        // ==========================================
+        // 📊 DATA LOGIC (Local Storage)
+        // ==========================================
+        function getStorageKey() {
+            return `transactions_${currentUser.id}`;
+        }
+
+        async function fetchTransactions() {
+            return new Promise((resolve) => {
+                const data = localStorage.getItem(getStorageKey());
+                if (data) {
+                    transactions = JSON.parse(data);
+                    // เรียงวันที่ล่าสุดขึ้นก่อน
+                    transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+                } else {
+                    transactions = [];
+                }
+                resolve();
+            });
+        }
+
+        async function addTransactionToSheet(transaction) {
+            return new Promise((resolve) => {
+                transactions.unshift(transaction); // เพิ่มข้อมูลใหม่ด้านบนสุด
+                transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+                localStorage.setItem(getStorageKey(), JSON.stringify(transactions));
+                resolve(true);
+            });
+        }
+
+        async function deleteRowFromSheet(transactionId) {
+            return new Promise((resolve) => {
+                transactions = transactions.filter(tx => tx.id !== transactionId);
+                localStorage.setItem(getStorageKey(), JSON.stringify(transactions));
+                resolve(true);
+            });
+        }
+
+        // ==========================================
+        // 🎨 UI & APP LOGIC
+        // ==========================================
+        function initAppUI() {
+            // Set default date to today
+            document.getElementById('date').valueAsDate = new Date();
+            
+            // Set Initial Categories
+            populateCategories();
+            
+            // Render Dashboard
+            renderDashboard();
+
+            // Setup Filter Listeners
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    currentFilter = e.target.dataset.filter;
+                    renderDashboard();
+                });
+            });
+        }
+
+        // Toggle Type (Income/Expense)
+        function setType(type) {
+            currentType = type;
+            const btnExp = document.getElementById('btn-type-expense');
+            const btnInc = document.getElementById('btn-type-income');
+            
+            if (type === 'expense') {
+                btnExp.className = 'active-expense';
+                btnInc.className = '';
+            } else {
+                btnInc.className = 'active-income';
+                btnExp.className = '';
+            }
+            populateCategories();
+        }
+
+        // Handle Categories (including Custom LocalStorage)
+        function getCategories(type) {
+            const customKey = `customCategories_${type}`;
+            const customCats = JSON.parse(localStorage.getItem(customKey) || '[]');
+            return [...defaultCategories[type], ...customCats];
+        }
+
+        function populateCategories() {
+            const select = document.getElementById('category');
+            select.innerHTML = '';
+            
+            const cats = getCategories(currentType);
+            cats.forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.textContent = cat;
+                select.appendChild(opt);
+            });
+
+            // Add Custom Option
+            const addOpt = document.createElement('option');
+            addOpt.value = '__add_new__';
+            addOpt.textContent = '+ เพิ่มหมวดหมู่ใหม่...';
+            addOpt.style.fontWeight = 'bold';
+            addOpt.style.color = 'var(--primary)';
+            select.appendChild(addOpt);
+        }
+
+        document.getElementById('category').addEventListener('change', function(e) {
+            if (e.target.value === '__add_new__') {
+                const newCat = prompt('พิมพ์ชื่อหมวดหมู่ใหม่ที่ต้องการ:');
+                if (newCat && newCat.trim() !== '') {
+                    const customKey = `customCategories_${currentType}`;
+                    const customCats = JSON.parse(localStorage.getItem(customKey) || '[]');
+                    if (!customCats.includes(newCat.trim()) && !defaultCategories[currentType].includes(newCat.trim())) {
+                        customCats.push(newCat.trim());
+                        localStorage.setItem(customKey, JSON.stringify(customCats));
+                    }
+                    populateCategories();
+                    this.value = newCat.trim();
+                } else {
+                    // Revert to first option
+                    this.selectedIndex = 0;
+                }
+            }
+        });
+
+        // Form Submit
+        document.getElementById('transaction-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const dateStr = document.getElementById('date').value;
+            const category = document.getElementById('category').value;
+            const amount = parseFloat(document.getElementById('amount').value);
+            const note = document.getElementById('note').value;
+
+            if(!dateStr || !category || isNaN(amount) || category === '__add_new__') {
+                showToast('กรุณากรอกข้อมูลให้ครบถ้วน', 'error');
+                return;
+            }
+
+            const newTx = {
+                id: generateUUID(),
+                date: dateStr,
+                type: currentType === 'income' ? 'รายรับ' : 'รายจ่าย',
+                category: category,
+                amount: amount,
+                note: note
+            };
+
+            showLoading('กำลังบันทึกข้อมูล...');
+            const success = await addTransactionToSheet(newTx);
+            
+            if (success) {
+                // Refresh data to get correct row index mapping
+                await fetchTransactions(); 
+                renderDashboard();
+                
+                // Reset form (keep date and type)
+                document.getElementById('amount').value = '';
+                document.getElementById('note').value = '';
+                
+                hideLoading();
+                showToast('บันทึกข้อมูลเรียบร้อย', 'success');
+            } else {
+                hideLoading();
+                showToast('เกิดข้อผิดพลาด ไม่สามารถบันทึกได้', 'error');
+            }
+        });
+
+        // Delete Logic (เปลี่ยนรับ parameter เป็น id แทน sheetRow)
+        window.handleDelete = async function(id) {
+            if(confirm('คุณแน่ใจหรือไม่ว่าต้องการลบรายการนี้?')) {
+                showLoading('กำลังลบข้อมูล...');
+                const success = await deleteRowFromSheet(id);
+                if (success) {
+                    await fetchTransactions(); // Refresh
+                    renderDashboard();
+                    hideLoading();
+                    showToast('ลบรายการเรียบร้อย', 'success');
+                } else {
+                    hideLoading();
+                    showToast('เกิดข้อผิดพลาดในการลบ', 'error');
+                }
+            }
+        }
+
+        // ==========================================
+        // 📈 DASHBOARD & CHARTS LOGIC
+        // ==========================================
+        function getFilteredTransactions() {
+            const now = new Date();
+            const today = now.toISOString().split('T')[0];
+            
+            return transactions.filter(tx => {
+                const txDate = new Date(tx.date);
+                if (currentFilter === 'today') {
+                    return tx.date === today;
+                } else if (currentFilter === 'week') {
+                    const firstDayOfWeek = new Date(now.setDate(now.getDate() - now.getDay())); // Sunday
+                    firstDayOfWeek.setHours(0,0,0,0);
+                    return txDate >= firstDayOfWeek;
+                } else if (currentFilter === 'month') {
+                    const nowReset = new Date();
+                    return txDate.getMonth() === nowReset.getMonth() && txDate.getFullYear() === nowReset.getFullYear();
+                } else if (currentFilter === 'year') {
+                    return txDate.getFullYear() === now.getFullYear();
+                }
+                return true; // all
+            });
+        }
+
+        function renderDashboard() {
+            const filteredData = getFilteredTransactions();
+            
+            // 1. Calculate Stats
+            let sumIncome = 0;
+            let sumExpense = 0;
+            
+            filteredData.forEach(tx => {
+                if (tx.type === 'รายรับ') sumIncome += tx.amount;
+                else if (tx.type === 'รายจ่าย') sumExpense += tx.amount;
+            });
+            
+            const balance = sumIncome - sumExpense;
+            
+            document.getElementById('sum-income').textContent = `${CURRENCY}${sumIncome.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+            document.getElementById('sum-expense').textContent = `${CURRENCY}${sumExpense.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+            
+            const elBalance = document.getElementById('sum-balance');
+            elBalance.textContent = `${CURRENCY}${balance.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+            elBalance.className = balance < 0 ? 'text-danger' : (balance > 0 ? 'text-success' : 'text-primary');
+
+            // 2. Render Table (limit to 10 for dashboard)
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+            document.getElementById('table-count').textContent = `แสดง ${Math.min(filteredData.length, 10)} จาก ${filteredData.length} รายการ`;
+            
+            const recentData = filteredData.slice(0, 10);
+            
+            if (recentData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-muted);">ไม่มีรายการในช่วงเวลานี้</td></tr>';
+            } else {
+                recentData.forEach(tx => {
+                    const isInc = tx.type === 'รายรับ';
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${formatDateThai(tx.date)}</td>
+                        <td><span class="type-badge ${isInc ? 'bg-success-light' : 'bg-danger-light'}">${tx.type}</span></td>
+                        <td>${tx.category}</td>
+                        <td style="color: var(--text-muted); font-size: 0.875rem;">${tx.note || '-'}</td>
+                        <td style="text-align: right; font-weight: 500;" class="${isInc ? 'text-success' : 'text-danger'}">
+                            ${isInc ? '+' : '-'}${CURRENCY}${tx.amount.toLocaleString('en-US', {minimumFractionDigits: 2})}
+                        </td>
+                        <td style="text-align: center;">
+                            <button class="btn-icon" onclick="handleDelete('${tx.id}')" title="ลบรายการ">
+                                <span class="material-symbols-rounded">delete</span>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            // 3. Update Charts
+            renderCharts(sumIncome, sumExpense, filteredData);
+        }
+
+        function renderCharts(income, expense, data) {
+            // Destroy old charts to prevent overlapping
+            if (charts.bar) charts.bar.destroy();
+            if (charts.pie) charts.pie.destroy();
+
+            // Chart Colors
+            const colorSuccess = '#10B981';
+            const colorDanger = '#EF4444';
+            const pieColors = ['#F87171', '#FBBF24', '#34D399', '#60A5FA', '#A78BFA', '#F472B6', '#9CA3AF', '#FB923C'];
+
+            // --- Bar Chart (Income vs Expense) ---
+            const ctxBar = document.getElementById('barChart').getContext('2d');
+            charts.bar = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: ['รายรับ', 'รายจ่าย'],
+                    datasets: [{
+                        label: 'จำนวนเงิน',
+                        data: [income, expense],
+                        backgroundColor: [colorSuccess, colorDanger],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+
+            // --- Pie Chart (Expense by Category) ---
+            const expensesOnly = data.filter(tx => tx.type === 'รายจ่าย');
+            const catMap = {};
+            expensesOnly.forEach(tx => {
+                catMap[tx.category] = (catMap[tx.category] || 0) + tx.amount;
+            });
+            
+            const catLabels = Object.keys(catMap);
+            const catData = Object.values(catMap);
+
+            const ctxPie = document.getElementById('pieChart').getContext('2d');
+            
+            if (catLabels.length === 0) {
+                // Empty state for pie chart
+                charts.pie = new Chart(ctxPie, {
+                    type: 'doughnut',
+                    data: { labels: ['ไม่มีข้อมูล'], datasets: [{ data: [1], backgroundColor: ['#E5E7EB'] }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { tooltip: {enabled: false} } }
+                });
+            } else {
+                charts.pie = new Chart(ctxPie, {
+                    type: 'doughnut',
+                    data: {
+                        labels: catLabels,
+                        datasets: [{
+                            data: catData,
+                            backgroundColor: pieColors,
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'right', labels: { boxWidth: 12, font: { family: "'Prompt', sans-serif" } } }
+                        }
+                    }
+                });
+            }
+        }
+
+        // ==========================================
+        // 🛠 UTILITIES
+        // ==========================================
+        function showLoading(text) {
+            document.getElementById('loader-text').textContent = text;
+            document.getElementById('loader-overlay').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loader-overlay').classList.add('hidden');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <span class="material-symbols-rounded">${type === 'success' ? 'check_circle' : 'error'}</span>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function generateUUID() {
+            return 'tx-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+        }
+
+        function formatDateThai(dateString) {
+            const date = new Date(dateString);
+            const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+            return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear() + 543}`;
+        }
+
+    </script>
+</body>
+</html>
